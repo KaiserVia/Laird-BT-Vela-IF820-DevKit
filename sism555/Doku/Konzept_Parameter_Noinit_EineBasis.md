@@ -89,6 +89,62 @@ Feldnamen Laird 5.158 gegen vario 2.55:
 - Voraussetzung: Server/Parameterdatei arbeiten mit Text (`name=wert`, Z1). Dann ist das Binaerlayout ein internes
   Detail und darf sich aendern.
 
+### L2a - Harmonisiertes Layout `fp v2` (Anwenderwunsch 2026-11-27, gemessen)
+
+Ziel des Anwenders: gleiche Parameter an gleicher Stelle in allen Produkten.
+
+**Messung mit armcc (offsetof/sizeof je Feld, `fpmeasure.py`):**
+
+| Befund | Zahl |
+|---|---|
+| Verschnitt (Padding) in den heutigen Bloecken | **0 Byte** in allen Produkten - die Bloecke sind dicht gepackt, Fuellbytes sind gezielt gesetzt |
+| Ja/Nein-Felder als `uchar` | 11 (viasis) bzw. 13 (vario) -> Bitfeld spart ca. **10 Byte**, kein Hebel |
+| Vereinigung aller Felder aller Produkte, je Feld die groesste Laenge | **3233 Byte** -> passt nicht in 3 KB |
+| groesste Brocken | `vsym` 512 (vario 8 Saetze x 64), `swname` 480, `symname` 384, `gp` 300, `symgrname` 248, `vswi` 192, `swgrname` 192, `comment` 156; E-Mail/SMS zusammen 272 (`ehost`...`emcopy`, `smsno`, `smssc`) |
+| Versionen innerhalb eines Produkts | layoutgleich (sis545 = sism555 = Laird bis auf umgewidmete Fuellbytes; vario245 = vario255; varswm412 = varswm4xx) |
+| Achtung | variom 3.44 und varswm 4.14 haben **beide** `FLASHKENNUNG` 0xA1, aber `mqtt_pdbq` an anderer Stelle -> beim Einlesen ueber `pVersion` (3.xx/4.xx) unterscheiden |
+
+**Vorschlag `fp v2`:**
+
+- **4 KB** (`PARAMBLOCKS` 4) statt 2/3 KB: Vereinigung 3233 Byte + `fpx`-Felder + ca. **850 Byte Reserve** fuer kuenftige
+  Parameter. Der Sektor-7-Bereich ist schon heute 4 KB gross, die Kopie schreibt bereits 4096 Byte; im RAM (AHB, ca.
+  15 KB frei) kein Problem.
+- Jedes Feld hat in allen Produkten **dieselbe Stelle**; produktspezifische Felder (Symbole, Schriften) existieren in
+  allen Produkten, werden nur nicht benutzt. Groessenkonstanten (`NOSW`, `NOSYM`, `MAX_PARSET` ...) fuer alle auf den
+  groessten Wert; was ein Produkt anzeigen kann, begrenzt die Produkt-Bibliothek.
+- Feste Reihenfolge: Block 1 Geraetedaten (Kennung, Seriennummer, Hardware, Plattform), Block 2-3 Benutzerparameter
+  (ab `pKennung`), Block 4 Reserve und neue Felder. Offsets je Feld per Compile-Pruefung eingefroren.
+- Neue `FLASHKENNUNG` (z. B. 0xB0) = "Layout v2"; dazu Layoutversion und CRC im Kopf.
+- Kleiner machen nur, wenn gewollt: E-Mail/SMS-Felder (272 Byte) streichen, falls der SMTP-Betrieb nicht mehr
+  gebraucht wird (heute noch im Code, `servertyp` SMTP/MQTT). Dann passt die Vereinigung knapp in 3 KB, aber fast
+  ohne Reserve - nicht empfohlen.
+
+**Umstieg - ein Schritt reicht, keine Zwischenversion noetig:**
+
+Die Idee "Zwischenversion legt die Parameter woanders hin, danach nochmal flashen" laesst sich in **einer** Firmware
+erledigen, weil die neue Firmware die alten Layouts ohnehin kennen muss:
+
+1. Neue Firmware startet, findet keinen v2-Block, aber einen alten Block (0xA5 viasis, 0x51 lite, 0xA9 vario,
+   0xA1 variom/varswm).
+2. Sie liest ihn ueber den eingefrorenen Alt-Header, kopiert **Feld fuer Feld nach Namen** in `fp v2`, fuellt neue
+   Felder mit Standardwerten, schreibt v2 an die **neue** Stelle und prueft ihn nach.
+3. Der alte Block bleibt **unveraendert liegen** (nicht ueberschreiben): Stromausfall waehrend der Umrechnung ->
+   beim naechsten Start einfach nochmal; und eine zurueckgespielte alte Firmware findet ihre alten Parameter noch
+   (Stand vom Umstieg) statt einer Werkinitialisierung mit Verlust der Seriennummer.
+4. Dafuer braucht der v2-Block eigene Seiten im Datenflash, die sich nicht mit den alten ueberschneiden. Am besten
+   zusammen mit der Neuaufteilung des Datenflash fuer die Bootloader-Slots planen (Konzept Bootloader, Abschnitt 5.3);
+   die heutigen 5 KB `FREEBLOCKS` sind fuer den Parameter-Upload belegt.
+
+Eine Zwischenversion bringt nichts zusaetzlich, kostet aber ein zweites Update je Geraet (im Feld per LTE: Daten,
+Zeit, Risiko). Die Umrechnung gehoert in die Firmware, mit der die Geraete auf die gemeinsame Basis wechseln -
+idealerweise **dieselbe** wie der Bootloader-Uebergang (ein Einschnitt statt zwei).
+
+**Server und Parameterdatei:** Mit `fp v2` aendert sich der Binaerblock (Laenge 4096, andere Offsets). Zwei Wege:
+- Server stellt gleichzeitig um - danach kennt er nur noch **ein** Layout statt vier (Vereinfachung).
+- Oder die Firmware rechnet an der Schnittstelle um: MQTT `configIn/parameter`, `SET`-CRC und Parameterdatei bleiben
+  im alten Produktlayout, intern gilt v2 (die Umrechner gibt es ja schon, hier in beide Richtungen). Dann kann der
+  Server spaeter umstellen bzw. gleich auf das Textformat (Z1) gehen.
+
 ### L3 - nach aussen
 
 Stufe 1: Binaerblock je Produkt bleibt wie heute. Stufe 2: Text ueber `configIn/set` und Parameterdatei, alter Blockweg
