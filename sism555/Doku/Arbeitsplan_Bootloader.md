@@ -181,6 +181,7 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 | P10 | **Protokollierung**: Anmeldung, Sperre, Update angenommen/abgelehnt, Rueckfall, Parameter geaendert | Protokollierung | Konzept 7 |
 | P11 | **Serien-Build ohne Test-/Diagnosecode** | minimale Angriffsflaeche | CLAUDE.md "Aufraeumen" |
 | P12 | **Uebergangs-Abbild** je Produkt fuer Geraete im Feld (einmalig, fp und non_init bleiben) | sonst bekommen alte Geraete nie den Bootloader | Konzept 6 |
+| P13 | **E-Mail- und SMS-Versand ausbauen** (Anwender 2026-11-27, E14): SMTP-Zustandsautomat und `sendmail()` in gsmio.c, SMS-Alarme, Mail-Zeitsteuerung (rtc.c), Menues (sicom.c), Texte in allen Sprachdateien, Standardkonto `T_deuser`/`T_dpass`; `servertyp` nur noch MQTT. Parameterfelder `ehost`..`emcopy`, `smsno`, `smssc`, `mailmode`, `mailalarm`, `smsalarm`, `temail`, `ewtag`, `emtag` entfallen in `fp v2` (ca. 280 Byte). Grob ca. 100 Fundstellen in 7 .c-Dateien + 7 Sprachdateien | Zugangsdaten und Messdaten im Klartext (sichere Kommunikation); weniger Angriffsflaeche | E14 |
 
 ### Prozess / Dokumentation
 
@@ -193,6 +194,7 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 | D5 | SBOM je Version |
 | D6 | Schluesselverwaltung beim Hersteller |
 | D7 | Technische Dokumentation / Konformitaetserklaerung je Produkt |
+| D8 | **Mail-Abschaltung organisatorisch** (E14): Konto `send@viaxmail.de` sofort serverseitig einschraenken (nur bekannte Empfaenger, Mengenlimit, Ueberwachung; Passwort erst zum Abschalttermin aendern), Kundenliste vom Vertrieb (ca. 40 Mails/Tag, geschaetzt ca. 40 Geraete), Angebot 1 Jahr Cloud kostenlos, Kundenanschreiben, Abschalttermin; Kunden mit eigenem Mailserver: Sicherheitshinweis. Pruefen: kann der Server Mails/Alarme aus MQTT-Daten versenden, und wie werden SMTP-Geraete im Feld umgestellt (Fernwartung oder Service) |
 
 ## 3. Was wir zusaetzlich machen
 
@@ -212,7 +214,7 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 | Phase | Inhalt | Voraussetzung | Aufwand |
 |---|---|---|---|
 | **0 Entscheiden + Vorbereiten** | Entscheidungen E1-E13; `rst-start` und offene Branches nach `main`; Meldeweg D1; Gap-Analyse D2 beginnen | - | 1-2 Tage (Firmware) |
-| **1 Zusammenfuehren** (AC5) | Z-a bis Z-d aus Abschnitt 1; danach gibt es nur noch eine Basis | 0 | 8-10 Wochen |
+| **1 Zusammenfuehren** (AC5) | **zuerst P13 (Mail/SMS raus, in der Basis 5.158, ca. 2-3 Tage)** - jede entfernte Zeile muss nicht mehr zusammengefuehrt werden; dann Z-a bis Z-d aus Abschnitt 1; danach gibt es nur noch eine Basis | 0 | 8-10 Wochen |
 | **2 Krypto + Bootloader** (parallel zu 1) | Krypto messen -> E1; Abbild-Format mit Produkt-/HW-Kennung, Signier-Skript, Entwicklungsschluessel; Stufe 0; Bootloader A/B; API. Eigenes Projekt, gleich mit den neuen Werkzeugen | E1, E2, E4, E10 | 2-2,5 Wochen |
 | **3 Werkzeugumstieg** | einmal fuer die gemeinsame Basis, alle drei Ziele; non_init je Produkt byte-gleich | 1 | 2-3 Wochen |
 | **4 App auf Bootloader** | Linker 0x9000, fuenf Update-Wege -> Slot, Messdatenbereich, IAP-Sperre, Bestaetigung, Versionsanzeige | 2 + 3 | ca. 1 Woche |
@@ -249,3 +251,4 @@ App-Umbau, Uebergang und Haertung je Strang einzeln faellig - bei vier bis fuenf
 | E11 | ~~Eine Basis oder drei?~~ **Entschieden 2026-11-27: eine Basis**, zerlegt in Plattform- und Produkt-Bibliotheken mit festen Schnittstellen | 1 | erledigt |
 | E12 | Wo liegt die gemeinsame Basis (Laird-Repo, Monorepo `Projects`, neues Repo)? | 1 | neues Repo oder `Projects`, Ausgangsstand Laird 5.158 |
 | E13 | Versionsnummern nach dem Zusammenfuehren (gemeinsame Nachkommastellen?) | 1 | Produktziffer bleibt, Rest gemeinsam |
+| E14 | E-Mail-Versand (SMTP) abschalten? Heute Klartext: `AT+QIOPEN` (TCP, kein TLS), Port 25, `AUTH LOGIN` (Benutzer/Passwort nur Base64), Messdaten im Klartext, Standardserver smtp.viaxmail.de - erfuellt die Anforderung "sichere Kommunikation" (EN 18031-1/CRA) nicht | 1, 6 | abschalten; wer Mails braucht, bekommt sie vom MQTT-Server (Geraet -> MQTT/TLS -> Server -> Mail). Vorher klaeren, ob Geraete im Feld noch SMTP nutzen. Alternative SMTP ueber TLS (Port 465, `AT+QSSLOPEN` wie MQTT) ca. 1 Woche inkl. Test. **Entschieden (Anwender 2026-11-27): abschalten, Kunden schliessen das MQTT-Abo ab.** Achtung Bestand: Standardkonto `send@viaxmail.de` mit Passwort als Text in jeder Firmware (`T_dpass`, sictxt.h, auch in jeder verteilten sism.bin lesbar) -> serverseitig sofort einschraenken, Abschalttermin festlegen |
