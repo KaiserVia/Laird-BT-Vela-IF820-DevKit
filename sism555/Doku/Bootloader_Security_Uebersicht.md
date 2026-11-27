@@ -8,6 +8,7 @@ Vor dem Weiterarbeiten `git merge main` nachziehen.
 
 | Dokument | Inhalt |
 |---|---|
+| `Arbeitsplan_Bootloader.md` | **Arbeitsplan:** Zusammenfuehrung aller Produktstraenge (1/2/3/4/5.xx, alt/neu) zu einer Basis, Pflicht (P1-P12, D1-D7), Zusatz (Z1-Z8), Phasen 0-8, Entscheidungen E1-E13 |
 | `CRA_EN18031_LPC1766.md` | Was CRA und EN 18031 verlangen, was der LPC1766 kann, Luecken, Speicher-/Rechenzeit-Abschaetzung |
 | `Konzept_Bootloader_Security.md` | Software-Umbau: Bootloader (Stufe 0 + A/B), signierte Abbilder, Bootloader-Updates, Umbau der App, Parameter-Handling (Einzelwerte, Tabelle, A/B-Speicherung), Uebergang fuer Geraete im Feld, Haertung, Aufwand, offene Entscheidungen |
 | `Werkzeug_Umstieg_Aufwand.md` | Umstieg auf aktuelle Werkzeuge (AC6 oder lizenzfrei GCC + CMSIS-Toolbox, RTX5, MDK-Middleware 8), Kosten, Parallelbetrieb |
