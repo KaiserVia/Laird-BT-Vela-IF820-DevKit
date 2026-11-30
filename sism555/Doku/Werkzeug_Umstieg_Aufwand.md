@@ -219,7 +219,7 @@ Literal-Pools gehen verloren, unbenutzte Funktionen gibt es kaum). Die Ersparnis
 | S3 | E-Mail/SMS: `sendmail` 2124, `sendsms` 736, `get_email_config` 208, `get_sms_config` 188, `email_messdaten` 92, Zeitsteuerung in rtc.c, Menues, Texte (`T_mailcyc` 220 ...) | **ca. 4-5 KB** | entschieden (P13) |
 | S4 | Alte BT-Module BT730/RN4678 (Teile von `init_bluetooth` 4306, `bt_command` ...) | ca. 3-5 KB | nur, wenn keine Altplatine mit diesen Modulen die neue Basis bekommt (E9) |
 | S5 | Werkstest-Menue `sictst` 4,8 KB + `debug_n_test` 0,9 KB in eine eigene Fertigungs-Firmware | ca. 5 KB | Entscheidung: braucht die Fertigung den Test in der Serien-Firmware? |
-| S6 | Sprachtexte (`sictxt_d-f-i` 8,6 KB fuer 3 Sprachen) aus dem Datenflash laden statt im Programmspeicher | ca. 6 KB | groesserer Umbau, nur wenn noetig |
+| S6 | Sprachtexte (`sictxt_d-f-i` 8,6 KB fuer 3 Sprachen): **nur noch Englisch** im Geraet, Uebersetzung in viaApp/Cloud (Anwendervorschlag 2026-11-30, E15) | ca. 5-6 KB | Entscheidung E15 |
 
 Nicht anfassen: USB-Host + Dateisystem (ca. 33 KB, USB-Stick wird von Kunden genutzt), Diagnose-Codetabelle
 `dtc_table` 1,6 KB, CRC-Tabellen (Geschwindigkeit bei XMODEM/USB).
