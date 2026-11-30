@@ -188,7 +188,48 @@ Ausloeser, alle ohne Zusatzkosten:
 Grenzen: Der Rechner muss laufen. Das **Signieren** der Abbilder (Bootloader-Konzept) gehoert spaeter **nicht** auf
 den Entwicklungsrechner, sondern auf den geschuetzten Signier-Rechner - der Automat liefert nur unsignierte Abbilder.
 
-**Empfehlung:** Option 4 (GCC + CMSIS-Toolbox), wenn kein uVision-Debugger gebraucht wird: 0 € fuer alle (auch
+**Codegroesse - der Haken an Option 4 (Anwenderhinweis 2026-11-30):** GCC baut erfahrungsgemaess 5-15 % groesser
+als der Arm-Compiler, AC6 (`-Oz`) eher 5-10 % kleiner als AC5. Platz fuer die App im Bootloader-Layout: 0x9000-0x40000
+= **220 KB**. Heutige Abbilder (AC5): Laird 5.158 179,7 KB, vario 2.55 152,6 KB, variom 3.44 157,6 KB, sism555 142,6 KB,
+lite 111,6 KB. Das groesste Ziel nach der Zusammenfuehrung ist voraussichtlich **vario**: Laird-Plattform plus
+Matrix-Anzeige/Schriften, grob **ca. 190 KB mit AC5** (Schaetzung: Laird 5.158 + Unterschied vario255 zu sism555),
+abzueglich Mail/SMS (P13).
+
+| Compiler | vario-Ziel grob | Reserve bis 220 KB |
+|---|---|---|
+| AC5 (heute) | ca. 190 KB | ca. 30 KB |
+| AC6 `-Oz` | ca. 171-180 KB | ca. 40-50 KB |
+| GCC `-Os` | ca. 200-218 KB | **ca. 2-20 KB - zu knapp** |
+
+Die Prozentwerte sind Erfahrungswerte, nicht gemessen. **Vor der Entscheidung messen** (ca. 1/2 Tag): jede .c-Datei
+von 5.158 mit GCC `-Os` und AC6 `-Oz` einzeln uebersetzen (Ersatz-Header fuer `__noinit`/`__at`/RTX-Makros), Code- und
+RO-Groessen gegen die AC5-Objekte aus der .map vergleichen. Laufzeit ist unkritisch (bei gleichen Optimierungsstufen
+liegen GCC und AC6 auf Cortex-M3 nah beieinander), zeitkritische Stellen (Radar, XMODEM, BT) werden ohnehin mit dem
+Umstieg nachgemessen.
+
+**Einsparmoeglichkeiten im Code (gemessen 2026-11-30 an 5.158, AC5, .map):**
+
+Compiler-Schalter bringen nichts: `-O3` statt `-O2` +0,2 KB, "One ELF Section per Function" +2,5 KB (gemeinsame
+Literal-Pools gehen verloren, unbenutzte Funktionen gibt es kaum). Die Ersparnis muss aus dem Code kommen:
+
+| # | Kandidat | Groesse | Status |
+|---|---|---|---|
+| S1 | Parameterkopie `fp_cp_area` (4 KB bei 0x7000) zaehlt heute zum Abbild, liegt im Bootloader-Layout aber **ausserhalb** der App | **4,0 KB** | kommt automatisch mit dem Bootloader |
+| S2 | Temporaerer BT-Diagnosecode (Liste "Aufraeumen" in CLAUDE.md): `bt_module_cmd` 1624, `bt_transfer_echo` 1038, `bt_cyspp_monitor` 660, `bt_monitor_poll` 414, `bt_cyspp_manual_control` 198, `bt_session_summary` 110, `bt_factory_reset` 100, dazu Kontention-/Trenn-Test, `crc32_calc`, `bt_send_ack`, Event-Ausgabe, Menuetexte | **ca. 5 KB** | ohnehin geplant (P11) |
+| S3 | E-Mail/SMS: `sendmail` 2124, `sendsms` 736, `get_email_config` 208, `get_sms_config` 188, `email_messdaten` 92, Zeitsteuerung in rtc.c, Menues, Texte (`T_mailcyc` 220 ...) | **ca. 4-5 KB** | entschieden (P13) |
+| S4 | Alte BT-Module BT730/RN4678 (Teile von `init_bluetooth` 4306, `bt_command` ...) | ca. 3-5 KB | nur, wenn keine Altplatine mit diesen Modulen die neue Basis bekommt (E9) |
+| S5 | Werkstest-Menue `sictst` 4,8 KB + `debug_n_test` 0,9 KB in eine eigene Fertigungs-Firmware | ca. 5 KB | Entscheidung: braucht die Fertigung den Test in der Serien-Firmware? |
+| S6 | Sprachtexte (`sictxt_d-f-i` 8,6 KB fuer 3 Sprachen) aus dem Datenflash laden statt im Programmspeicher | ca. 6 KB | groesserer Umbau, nur wenn noetig |
+
+Nicht anfassen: USB-Host + Dateisystem (ca. 33 KB, USB-Stick wird von Kunden genutzt), Diagnose-Codetabelle
+`dtc_table` 1,6 KB, CRC-Tabellen (Geschwindigkeit bei XMODEM/USB).
+
+**Wirkung:** S1-S3 sind sicher und bringen zusammen **ca. 13-14 KB**. Das vario-Ziel laege dann bei ca. 177 KB (AC5);
+mit GCC (+5-15 %) bei ca. 186-204 KB, also **16-34 KB Reserve** - machbar, aber nicht ueppig. Mit S4-S6 bis ca. 30 KB
+mehr Luft. Mit AC6 entstehen ca. 60 KB Reserve.
+
+**Empfehlung (vorlaeufig, bis zur Messung):** Option 4 (GCC + CMSIS-Toolbox), wenn kein uVision-Debugger gebraucht wird
+**und die Messung genug Reserve zeigt**; sonst Option 2/3 (AC6): 0 € fuer alle (auch
 Joachim, Fertigung, Build-Server), gepflegte Bausteine, Projekt als Text in Git, drei Produkt-Ziele in einer
 `csolution`. Option 2 als Zwischenschritt, falls der Umstieg auf GCC erst spaeter kommen soll. Option 3 nur, wenn
 uVision als IDE gewuenscht ist (dann Essential reicht). Option 1 hoechstens bis zum Start der Zusammenfuehrung.
