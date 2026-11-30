@@ -7553,4 +7553,10 @@ vor dem Ende der Abfrage "(j/n)?" gesendet, `ja()` leert vorher den Eingabepuffe
 dem Leerlauf, kein Portwechsel, Menue danach sofort da. Das Geraet bleibt also wach, solange USB steckt (ohne USB und
 RS232 schlief 26SC9966 mit 5.156 etwa einmal je Messzyklus, siehe 5.156).
 
-Offen: Kabel ab-/anstecken, USB-Stick, anderer PC, Ruhepegel D+ am Oszilloskop.
+**USB-Kabel ab-/anstecken 2026-11-30** (`Doku/tools/usb_plug.py`, Anwender steckt von Hand, RS232 gesteckt zur
+Neustart-Erkennung): 10/10 - Port kommt jedes Mal mit Seriennummer zurueck (4-7 s nach dem Abziehen, einmal 24 s weil
+laenger abgezogen), Menue und Infoseite danach sofort, Schlafzaehler 0. Fuenf Durchgaenge mit laufender Ausgabe beim
+Abziehen (Infoseite im Dauerlauf), kein Absturz. Kein Neustart: das einzige Startbanner auf RS232 kam beim Anstecken des
+RS232-Kabels vor dem ersten Abziehen (Fehlalarm im Skript, korrigiert: Banner zaehlt erst ab dem ersten Abziehen).
+
+Offen: USB-Stick, anderer PC, Ruhepegel D+ am Oszilloskop.
