@@ -7538,3 +7538,15 @@ Druckerkabel direkt am PC: Stromzyklen 2/2, Oeffnen 20/20, Schliessen waehrend A
 Messwerte, 2,9-4,8 s). Ein erster Lauf scheiterte in einem Download an der Menuefuehrung des Testskripts (zweites 'n'
 vor dem Ende der Abfrage "(j/n)?" gesendet, `ja()` leert vorher den Eingabepuffer) - Skript korrigiert
 (`ble_mainboard_test.py`, Kontrolle nach der Datenloeschung wartet jetzt wie der erste Durchlauf auf "?" + 0,3 s).
+
+**Weitere Tests 2026-11-30 (26SC9966, 5.158, Druckerkabel direkt am PC, RS232 gesteckt):**
+
+| Test | Ergebnis |
+|---|---|
+| Firmware-Update ueber USB (`usb_update_loop.py`): 1x auf 5.u25, 3x auf 5.158 | 4/4, 0 NAK, USB-Port nach 3,0-3,4 s zurueck, je ca. 24 s |
+| Grosser Download ueber USB: 419430 Messwerte, 4.199.424 Byte | bestanden, 55,8 s = ca. 75 KB/s, 0 Wiederholungen |
+| Stromzyklen (`usb_test.py`, 10x, stromlos 0,5/2/10 s, je 30 s Leerlauf) | 10/10: Port kommt von selbst, Menue und Version ok, keine An-/Abmeldeschleife, kein Wegschlafen. Port da nach 0,5 s stromlos ca. 15 s, nach 2 s/10 s ca. 35-36 s (F10) |
+| BT-Classic-Download (COM19) mit gestecktem RS232, 20000 Messwerte | bestanden, 11,3 KB/s, 0 Wiederholungen (fruehere Classic-Laeufe mit RS232: 7,3-7,8 KB/s) - bestaetigt 5.u24 (Daten nur an die anfordernde Schnittstelle) auch fuer BT |
+
+Nicht automatisch pruefbar und offen: Tiefschlaf bei gestecktem USB ohne RS232 (F1), Kabel ab-/anstecken, USB-Stick,
+anderer PC, Ruhepegel D+ am Oszilloskop.
