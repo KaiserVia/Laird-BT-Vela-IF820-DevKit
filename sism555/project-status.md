@@ -7548,5 +7548,9 @@ vor dem Ende der Abfrage "(j/n)?" gesendet, `ja()` leert vorher den Eingabepuffe
 | Stromzyklen (`usb_test.py`, 10x, stromlos 0,5/2/10 s, je 30 s Leerlauf) | 10/10: Port kommt von selbst, Menue und Version ok, keine An-/Abmeldeschleife, kein Wegschlafen. Port da nach 0,5 s stromlos ca. 15 s, nach 2 s/10 s ca. 35-36 s (F10) |
 | BT-Classic-Download (COM19) mit gestecktem RS232, 20000 Messwerte | bestanden, 11,3 KB/s, 0 Wiederholungen (fruehere Classic-Laeufe mit RS232: 7,3-7,8 KB/s) - bestaetigt 5.u24 (Daten nur an die anfordernde Schnittstelle) auch fuer BT |
 
-Nicht automatisch pruefbar und offen: Tiefschlaf bei gestecktem USB ohne RS232 (F1), Kabel ab-/anstecken, USB-Stick,
-anderer PC, Ruhepegel D+ am Oszilloskop.
+**F1 (Tiefschlaf bei gestecktem USB) 2026-11-30:** RS232-Kabel vom Geraet abgezogen (COM3 stumm), nur USB:
+`usb_test.py` 2 Stromzyklen (2 s), danach je 5 min Leerlauf bei geschlossenem Port -> 2/2: Schlafzaehler 0 vor und nach
+dem Leerlauf, kein Portwechsel, Menue danach sofort da. Das Geraet bleibt also wach, solange USB steckt (ohne USB und
+RS232 schlief 26SC9966 mit 5.156 etwa einmal je Messzyklus, siehe 5.156).
+
+Offen: Kabel ab-/anstecken, USB-Stick, anderer PC, Ruhepegel D+ am Oszilloskop.
