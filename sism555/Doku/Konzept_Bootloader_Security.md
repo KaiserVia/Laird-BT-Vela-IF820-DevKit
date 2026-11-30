@@ -269,6 +269,30 @@ Alte Geraete haben keinen Bootloader; ihr `iap_programming()` schreibt ab Adress
 
 Neue Platinen: in der Fertigung Bootloader + App als ein Abbild per ISP/Debug-Adapter, danach CRP2 aktiv.
 
+## 6a. USB-Stick heute und physischer Zugang (2026-11-30)
+
+**Was die Firmware mit einem Stick macht** (USB_tools.c ab Zeile 320, ohne Rueckfrage, nacheinander):
+
+1. Messdaten als VTF-Datei plus Eintrag in `usbinfo.txt` in den Ordner `viasis` schreiben, danach die Messdaten im
+   Geraet **loeschen** (ausser im MQTT-Betrieb).
+2. Liegt `SC_ALL.BIN` oder `SC_<Seriennummer>.BIN` dort: Firmware laden, `file_is_firmware()` pruefen, nach dem
+   Abziehen des Sticks einprogrammieren.
+3. Liegt `SC_ALL.PAR` oder `SC_<Seriennummer>.PAR` dort: Parameter uebernehmen.
+
+Der Anwender ging davon aus, dass der Stick nur zum Messdaten-Auslesen dient; Firmware- und Parameter-Import vom
+Stick sind bisher kaum bekannt. Ob sie bleiben sollen, ist offen (Abschnitt 9).
+
+**Physischer Schutz:** Die Geraete haengen an Masten in einem abgeschlossenen Gehaeuse. CRA und EN 18031 sind
+risikobasiert; erschwerter physischer Zugang darf in der Risikoanalyse beruecksichtigt werden. Fuer die
+**kabelgebundenen** Wege (USB-Stick, USB-Kabel, RS232) ist das ein tragfaehiges Argument, die Signaturpruefung dort
+nicht als Erstes zu brauchen - in der Risikoanalyse festhalten: Montagehoehe, Schloss (ein Schluessel fuer alle
+Geraete? Wer hat ihn?), ggf. Gehaeusekontakt.
+
+**Nicht geschuetzt durch das Schloss** sind die Funkwege: **Bluetooth** (Reichweite einige zehn Meter, also vom Boden
+aus erreichbar; Zugang nur App-PIN, kein BT-Pairing) und **LTE/MQTT** (Firmware-Download per Server-Befehl). Deren
+Absicherung (PIN-Regeln, BT-Verschluesselung, signierte Updates) bleibt vorrangig. Sobald die Signaturpruefung fuer
+die Funkwege da ist, gilt sie fuer den Stick ohne Mehraufwand mit, weil alle Wege im selben Slot enden.
+
 ## 7. Weitere Haertung (ohne Bootloader-Bezug)
 
 | Punkt | Umbau |
@@ -306,3 +330,5 @@ Software zusammen ca. **10-13 Wochen** (inkl. Bootloader-Updates, Abschnitt 3a, 
 6. Erst-PIN: Etikett, Seriennummer-basiert oder Einrichtung beim Kunden?
 7. Parameter: Textformat fuer Cloud (Schluessel=Wert oder JSON)? Wer pflegt die Server-Seite? Welche Parameter
    darf die Cloud aendern, welche nur der Benutzer vor Ort, welche nur das Werk?
+8. USB-Stick: nur Messdaten auslesen, oder weiter Firmware/Parameter vom Stick (dann signiert)? Bis dahin per
+   Parameter abschaltbar? Schluessel/Schloss: einer fuer alle Geraete? (Abschnitt 6a)
