@@ -7532,3 +7532,9 @@ Anwenderentscheidung 2026-11-27: USB-Branch nach `main`, Bootloader/Security-Arb
 Konflikte beim Merge nur in `sictxt.c` (Version), `project-status.md` und den Binaerdateien; main.c (5.157 RS232-Wecken
 und 5.u2 `USB_LINK` loeschen) automatisch zusammengefuehrt, beide Stellen geprueft. Offen wie in 5.u25: USB-Stick
 nach dem Treiberwechsel ungetestet, Hardware-Punkte H1-H6 (`Doku/USB_Analyse_2026-11.md`).
+
+**Am Geraet (2026-11-30):** 5.158 per XMODEM auf 26SC9966, Version bestaetigt. `usb_kombi.py`, nur kurzes graues
+Druckerkabel direkt am PC: Stromzyklen 2/2, Oeffnen 20/20, Schliessen waehrend Ausgabe 20/20, Downloads 4/4 (20000
+Messwerte, 2,9-4,8 s). Ein erster Lauf scheiterte in einem Download an der Menuefuehrung des Testskripts (zweites 'n'
+vor dem Ende der Abfrage "(j/n)?" gesendet, `ja()` leert vorher den Eingabepuffer) - Skript korrigiert
+(`ble_mainboard_test.py`, Kontrolle nach der Datenloeschung wartet jetzt wie der erste Durchlauf auf "?" + 0,3 s).

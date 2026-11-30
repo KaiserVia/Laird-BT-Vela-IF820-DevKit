@@ -2215,10 +2215,16 @@ async def run_download_test(args) -> int:
         log("Messwertanzahl nach Datenloeschung: 0.")
         if not await transport.rx.wait_for_marker(MARK_DAUS, args.menu_timeout):
             raise ConnectionError(f"'Daten ausgeben?'-Prompt nach Datenloeschung nicht gesehen: {bytes(transport.rx.buf)!r}")
+        # Wie oben: erst nach "(j/n)?" plus kurzer Ruhe antworten, ja() leert vorher den Eingabepuffer
+        # (USB-Schnelltest 2026-11-30: 'n' kam vor dem Leeren an und wurde verworfen).
+        await transport.rx.wait_for_marker("?", args.menu_timeout)
+        await asyncio.sleep(0.3)
         transport.rx.clear()
         await transport.write(b"n")
         if not await transport.rx.wait_for_marker(MARK_DELETE_DATA, args.menu_timeout):
             raise ConnectionError(f"'Daten loeschen?'-Prompt nach Datenloeschung nicht gesehen: {bytes(transport.rx.buf)!r}")
+        await transport.rx.wait_for_marker("?", args.menu_timeout)
+        await asyncio.sleep(0.3)
         transport.rx.clear()
         await transport.write(b"n")
         if not await transport.rx.wait_for_marker(MARK_HAUPTMENU, args.menu_timeout):
