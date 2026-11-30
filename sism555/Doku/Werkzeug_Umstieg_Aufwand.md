@@ -149,6 +149,60 @@ lpc21isp, oder pyOCD mit Debug-Adapter). Parallelbetrieb wie in Abschnitt 6: die
 Quellen: MDK-Middleware-Pack (Toolchains, Lizenz) https://www.keil.arm.com/packs/mdk-middleware-keil ,
 Migration File System V8 https://arm-software.github.io/MDK-Middleware/main/FileSystem/migration_guide.html .
 
+## 6b. Fuenf Optionen im Vergleich (Stand 2026-11-30)
+
+Preise: Listenpreise je Benutzer und Jahr, ohne MwSt., Stand 2026-11-30 (Arm-Store bzw. Haendler MoreNeo), Angebot
+einholen.
+
+| # | Option | Compiler / RTOS / Middleware | Lizenzkosten | Umstellung | Gepflegt? (CRA/SBOM) |
+|---|---|---|---|---|---|
+| 1 | **Wie bisher**: uVision 5.28 + AC5 | ARMCC 5.04u2/5.06, RTX4, MW 6.2 (2014) | **0 €** (Dauerlizenz MDK-Pro 5.28 vorhanden) | keine | **nein** - AC5 ohne Fehlerbehebungen, MW 6.2 und RTX4 ohne Pflege; fuer CRA schwer zu begruenden |
+| 2 | uVision 5.28 + **AC6** (Stufe 1, Abschnitt 2) | AC 6.12 (in MDK 5.28), RTX5, MW 7.8 | **0 €** | ca. 2 Wochen | teilweise - RTX5/MW 7.8 gepflegt, aber **AC 6.12 ist von 2019**; neuere AC6 nur mit neuem MDK |
+| 3 | **Keil MDK v6** (uVision 5.4x oder VS Code + CMSIS-Toolbox) | aktueller AC6, RTX5, MW 8 | **Essential ca. 870 €/Jahr** je Benutzer (ca. 999 $), **Professional ca. 1.740 €/Jahr** (1.999 $; nur noetig, wenn AC5 weiter gebraucht wird) | ca. 2-3 Wochen | ja |
+| 4 | **GCC + CMSIS-Toolbox** (lizenzfrei, Abschnitt 6a) | Arm GNU Toolchain, CMSIS-RTX 5, MW 8 | **0 €** | ca. 3 Wochen (Startup, Linker-Skript, newlib) | ja |
+| 5 | **NXP MCUXpresso IDE** (Eclipse, GCC) | GCC, LPC17xx als "vorinstallierte Bausteine", Treiber LPCOpen | **0 €** | **gross**: RTX und MDK-Middleware (USB-Geraet/Host, Dateisystem) sind dort nicht enthalten -> RTOS und USB/FAT-Stack wechseln (z. B. FreeRTOS + LPCOpen/TinyUSB/FatFs); LPC17xx-Unterstuetzung in der aktuellen Version vor Entscheidung pruefen | ja (Werkzeug), Bausteine LPC17xx nur noch im Altbestand von NXP |
+
+Verworfen: **IAR Embedded Workbench** (Preis nur auf Anfrage, Abo; MDK-Middleware nicht fuer IAR -> gleicher
+Middleware-Wechsel wie Option 5), **LLVM/Arm Toolchain for Embedded** (frei, MW 8 unterstuetzt es, aber nur eine
+Spielart von Option 4 ohne Vorteil fuer uns).
+
+### Automatisch bauen vom Entwicklungsrechner
+
+Alle fuenf Optionen lassen sich per Kommandozeile bauen:
+
+| # | Befehl | Hinweise |
+|---|---|---|
+| 1, 2 | `UV4.exe -b sism.uvprojx -t <Ziel> -o log.txt` (wird heute schon so benutzt) | Lizenz an diesen PC gebunden -> Bauen nur dort; `-t` waehlt das Produkt-Ziel (viasis/lite/vario) |
+| 3 | `cbuild projekt.csolution.yml --context <Ziel>` oder `UV4.exe -b` | Benutzerlizenz (UBL); Arm-Store: eine Lizenz je Benutzer **einschliesslich Dienstkonten** -> baut der Automat unter eigenem Konto, braucht er einen eigenen Platz; unter dem Konto des Entwicklers vermutlich nicht (bei Arm bestaetigen lassen) |
+| 4 | `cbuild projekt.csolution.yml --context <Ziel>` | keine Lizenz, laeuft auf jedem PC, auch Build-Server oder Container |
+| 5 | `mcuxpressoidec.exe -nosplash -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data <workspace> -cleanBuild <projekt>` | keine Lizenz; laut NXP-Forum nur zuverlaessig unter dem Benutzer, der die IDE installiert hat |
+
+Ausloeser, alle ohne Zusatzkosten:
+- **Skript + Windows-Aufgabenplanung** (z. B. naechtlich) oder Git-Hook nach jedem Commit: einfachste Loesung.
+- **Selbst gehosteter GitHub-Actions-Runner** auf dem Entwicklungsrechner (Repo liegt auf GitHub): baut bei jedem Push
+  alle Produkt-Ziele, legt `sism.bin/hex` je Ziel als Ergebnis ab, meldet Fehler/Warnungen. Fuer private Repos
+  derzeit kostenlos; die fuer 1.3.2026 angekuendigte Gebuehr von 0,002 $/min wurde verschoben und hat keinen neuen
+  Termin. Selbst damit: ein Build dauert ca. 10 s, 100 Builds im Monat kosten Cent-Betraege.
+- Gleiches mit Gitea Actions, falls ein eigener Gitea-Server genutzt wird.
+
+Grenzen: Der Rechner muss laufen. Das **Signieren** der Abbilder (Bootloader-Konzept) gehoert spaeter **nicht** auf
+den Entwicklungsrechner, sondern auf den geschuetzten Signier-Rechner - der Automat liefert nur unsignierte Abbilder.
+
+**Empfehlung:** Option 4 (GCC + CMSIS-Toolbox), wenn kein uVision-Debugger gebraucht wird: 0 € fuer alle (auch
+Joachim, Fertigung, Build-Server), gepflegte Bausteine, Projekt als Text in Git, drei Produkt-Ziele in einer
+`csolution`. Option 2 als Zwischenschritt, falls der Umstieg auf GCC erst spaeter kommen soll. Option 3 nur, wenn
+uVision als IDE gewuenscht ist (dann Essential reicht). Option 1 hoechstens bis zum Start der Zusammenfuehrung.
+
+Quellen: Arm-Store MDK v6 Professional https://store.arm.com/mdk-6/professional/?billingInterval=annually ,
+MoreNeo MDK v6 https://moreneo.com/product-category/keil-products/mdk , Arm UBL/Legacy-Tools
+https://support.arm.com/documentation/ka006456/1-0/ und https://support.arm.com/documentation/ka005992/1-0 ,
+MDK v6 Getting Started (UBL, Dienstkonto) https://documentation-service.arm.com/static/663b57dd9007496a66f7426d ,
+GitHub Actions Preisaenderung https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/ ,
+MCUXpresso headless build https://mcuoneclipse.com/tag/headless-build/ und https://community.nxp.com/thread/388962 ,
+MCUXpresso IDE User Guide (vorinstallierte LPC-Bausteine)
+https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/mcuxpresso-ide/8885/1/MCUXpresso_IDE_User_Guide.pdf ,
+IAR Preise https://www.iar.com/request-pricing .
+
 ## 7. Offene Fragen
 
 1. Laeuft fuer die MDK-Professional-Lizenz noch eine Wartung (dann evtl. neues uVision ohne Abo)? Wie viele Plaetze?
