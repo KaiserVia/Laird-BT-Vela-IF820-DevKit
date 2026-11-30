@@ -169,7 +169,7 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 
 | Nr | Punkt | Warum Pflicht | Konzept |
 |---|---|---|---|
-| P1 | **Signierte Updates**: Bootloader prueft Signatur, Produkt-/Hardware-Kennung, Sicherheitszaehler (kein Rollback) vor dem Aktivieren, alle fuenf Update-Wege | sichere Updates (Authentizitaet, Integritaet) | Konzept 3, 4 |
+| P1 | **Signierte Updates**: Bootloader prueft Signatur, Produkt-/Hardware-Kennung, Sicherheitszaehler (kein Rollback) vor dem Aktivieren, alle Update-Wege (ohne Stick vier: RS232, USB-Kabel, BT, LTE) | sichere Updates (Authentizitaet, Integritaet) | Konzept 3, 4 |
 | P2 | **Update stromausfallsicher** (Slot A/B im Datenflash, Probestart, Rueckfall) | Robustheit; ein Update darf das Geraet nicht zerstoeren | Konzept 3 |
 | P3 | **Bootloader im Feld austauschbar** (Stufe 0 + Bootloader A/B) | Schwachstelle oder Schluesseltausch im Bootloader muss im Feld korrigierbar sein | Konzept 3a |
 | P4 | **CRP2 in der Serie** | Schutz von Firmware und Schluesseln gegen Auslesen/Ueberschreiben | Konzept 3 |
@@ -177,10 +177,11 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 | P6 | **PIN**: keine einheitliche Standard-PIN, Sperre gegen Durchprobieren | Authentisierung | Konzept 7, Review 2.7 |
 | P7 | **BT**: Pairing mit Verschluesselung **oder** begruendete Ausnahme in der Risikoanalyse | sichere Kommunikation | Konzept 7 |
 | P8 | **LTE/TLS**: Server-Zertifikatspruefung im Modem nachweisen | sichere Kommunikation | Konzept 7 |
-| P9 | **Eingaben pruefen**: Menue, MQTT, XMODEM, USB-Stick | Robustheit | Konzept 7 |
+| P9 | **Eingaben pruefen**: Menue, MQTT, XMODEM (USB-Stick entfaellt mit P14) | Robustheit | Konzept 7 |
 | P10 | **Protokollierung**: Anmeldung, Sperre, Update angenommen/abgelehnt, Rueckfall, Parameter geaendert | Protokollierung | Konzept 7 |
 | P11 | **Serien-Build ohne Test-/Diagnosecode** | minimale Angriffsflaeche | CLAUDE.md "Aufraeumen" |
 | P12 | **Uebergangs-Abbild** je Produkt fuer Geraete im Feld (einmalig, fp und non_init bleiben) | sonst bekommen alte Geraete nie den Bootloader | Konzept 6 |
+| P14 | **USB-Stick ausbauen** (Anwender 2026-11-30, im Plan, E16): USB-Host (`usbh_*`, OHCI-Treiber), Dateisystem (MDK-FS `fs_*`, FAT), Stick-Funktionen in USB_tools.c (`USB_HostService`, `find_and_open`, `flashdiskinfo`, Infodatei), USB-Host-Thread, VBUS-Versorgung, Stick-Menues und -Texte; Update-Weg "Stick" entfaellt. USB-**Geraet** (Kabel, CDC) bleibt. Ca. 30 KB Flash, ca. 2,7 KB RAM + Thread-Stack | FAT-Parser fremder Datentraeger = Angriffsflaeche (P9), ein Update-Weg weniger | E16 |
 | P13 | **E-Mail- und SMS-Versand ausbauen** (Anwender 2026-11-27, E14): SMTP-Zustandsautomat und `sendmail()` in gsmio.c, SMS-Alarme, Mail-Zeitsteuerung (rtc.c), Menues (sicom.c), Texte in allen Sprachdateien, Standardkonto `T_deuser`/`T_dpass`; `servertyp` nur noch MQTT. Parameterfelder `ehost`..`emcopy`, `smsno`, `smssc`, `mailmode`, `mailalarm`, `smsalarm`, `temail`, `ewtag`, `emtag` entfallen in `fp v2` (ca. 280 Byte). Grob ca. 100 Fundstellen in 7 .c-Dateien + 7 Sprachdateien | Zugangsdaten und Messdaten im Klartext (sichere Kommunikation); weniger Angriffsflaeche | E14 |
 
 ### Prozess / Dokumentation
@@ -214,10 +215,10 @@ Ergebnis: endgueltige Schnittstellen und eine belastbare Schaetzung fuer Z-a bis
 | Phase | Inhalt | Voraussetzung | Aufwand |
 |---|---|---|---|
 | **0 Entscheiden + Vorbereiten** | Entscheidungen E1-E13; `rst-start` und offene Branches nach `main`; Meldeweg D1; Gap-Analyse D2 beginnen | - | 1-2 Tage (Firmware) |
-| **1 Zusammenfuehren** (AC5) | **zuerst P13 (Mail/SMS raus, in der Basis 5.158, ca. 2-3 Tage)** - jede entfernte Zeile muss nicht mehr zusammengefuehrt werden; dann Z-a bis Z-d aus Abschnitt 1; danach gibt es nur noch eine Basis | 0 | 8-10 Wochen |
+| **1 Zusammenfuehren** (AC5) | **zuerst P13 + P14 (Mail/SMS und USB-Stick raus, in der Basis 5.158, ca. 4-5 Tage)** - jede entfernte Zeile muss nicht mehr zusammengefuehrt werden; dann Z-a bis Z-d aus Abschnitt 1; danach gibt es nur noch eine Basis | 0 | 8-10 Wochen |
 | **2 Krypto + Bootloader** (parallel zu 1) | Krypto messen -> E1; Abbild-Format mit Produkt-/HW-Kennung, Signier-Skript, Entwicklungsschluessel; Stufe 0; Bootloader A/B; API. Eigenes Projekt, gleich mit den neuen Werkzeugen | E1, E2, E4, E10 | 2-2,5 Wochen |
 | **3 Werkzeugumstieg** | einmal fuer die gemeinsame Basis, alle drei Ziele; non_init je Produkt byte-gleich | 1 | 2-3 Wochen |
-| **4 App auf Bootloader** | Linker 0x9000, fuenf Update-Wege -> Slot, Messdatenbereich, IAP-Sperre, Bestaetigung, Versionsanzeige | 2 + 3 | ca. 1 Woche |
+| **4 App auf Bootloader** | Linker 0x9000, vier Update-Wege -> Slot, Messdatenbereich, IAP-Sperre, Bestaetigung, Versionsanzeige | 2 + 3 | ca. 1 Woche |
 | **5 Uebergang + Tests** | Uebergangs-Abbild je Produkt; Stromunterbrechung per Relais; falsche/alte/fremde Abbilder (auch Produkt vertauscht); alle Wege; fp- und Messdaten-Erhalt; CRP2 | 4 | 2 Wochen |
 | **6 Haertung** | P6-P11 | 3 (kann vorgezogen werden) | 1-2 Wochen |
 | **7 Parameter-Handling** | Z1 | 3 | 1,5-2 Wochen + Server |
@@ -251,5 +252,6 @@ App-Umbau, Uebergang und Haertung je Strang einzeln faellig - bei vier bis fuenf
 | E11 | ~~Eine Basis oder drei?~~ **Entschieden 2026-11-27: eine Basis**, zerlegt in Plattform- und Produkt-Bibliotheken mit festen Schnittstellen | 1 | erledigt |
 | E12 | Wo liegt die gemeinsame Basis (Laird-Repo, Monorepo `Projects`, neues Repo)? | 1 | neues Repo oder `Projects`, Ausgangsstand Laird 5.158 |
 | E13 | Versionsnummern nach dem Zusammenfuehren (gemeinsame Nachkommastellen?) | 1 | Produktziffer bleibt, Rest gemeinsam |
-| E15 | **Geraet nur noch Englisch** (Anwendervorschlag 2026-11-30), Mehrsprachigkeit in viaApp/Cloud? Heute je Produkt 7 Sprachpakete (`sprachen/sictxt_*.c`, je 3 Sprachen) -> je Produkt bis zu 7 Abbilder; danach **ein Abbild je Produkt** (3 statt ca. 20 Abbilder bauen, testen, signieren), ca. 5-6 KB Flash frei, `fp.sprache` und Sprachumschaltung entfallen. Voraussetzung: viaApp zeigt keine Menuetexte des Geraets an bzw. bekommt eine maschinenlesbare Schnittstelle (`par get/set`, Diagnose-Codes als Nummern, Z1). Zu klaeren: Wer arbeitet am Terminal (Service, Kunde vor Ort ohne App)? Bedienungsanleitung bleibt in Landessprache | 1 | offen |
+| E16 | **USB-Stick abschaffen?** Im Plan entschieden (Anwender 2026-11-30), mit Vertrieb noch abzustimmen (Kunden nutzen den Stick heute fuer Datenabholung/Updates vor Ort -> kuenftig Kabel, BT oder Cloud). Folgen: P14, Update-Wege 4 statt 5, Hardware-Punkte H1-H6 aus `USB_Analyse_2026-11.md` (USB-Umschalter fuer die naechste Platine) mit dem HW-Kollegen neu bewerten - ohne Host-Betrieb reicht evtl. reiner Geraetebetrieb am Kabel. Ein Werkzeug weniger im SBOM (MDK File System) | 1, 4 | im Plan: ja |
+| E15 | **Geraet nur noch Englisch** (Anwendervorschlag 2026-11-30), Mehrsprachigkeit in viaApp/Cloud? Heute je Produkt 7 Sprachpakete (`sprachen/sictxt_*.c`, je 3 Sprachen) -> je Produkt bis zu 7 Abbilder; danach **ein Abbild je Produkt** (3 statt ca. 20 Abbilder bauen, testen, signieren), ca. 5-6 KB Flash frei, `fp.sprache` und Sprachumschaltung entfallen. Voraussetzung: viaApp zeigt keine Menuetexte des Geraets an - **erfuellt (Anwender 2026-11-30: die App hat eine eigene Oberflaeche)**. Noch pruefen: ob die App Textausgaben des Geraets **auswertet** (z. B. Banner, PIN-Abfrage, Menueueberschriften als Erkennungsmerkmal) - die aendern sich mit Englisch; dafuer feste, sprachunabhaengige Kennungen vorsehen. Zu klaeren: Wer arbeitet am Terminal (Service, Kunde vor Ort ohne App)? Bedienungsanleitung bleibt in Landessprache | 1 | offen |
 | E14 | E-Mail-Versand (SMTP) abschalten? Heute Klartext: `AT+QIOPEN` (TCP, kein TLS), Port 25, `AUTH LOGIN` (Benutzer/Passwort nur Base64), Messdaten im Klartext, Standardserver smtp.viaxmail.de - erfuellt die Anforderung "sichere Kommunikation" (EN 18031-1/CRA) nicht | 1, 6 | abschalten; wer Mails braucht, bekommt sie vom MQTT-Server (Geraet -> MQTT/TLS -> Server -> Mail). Vorher klaeren, ob Geraete im Feld noch SMTP nutzen. Alternative SMTP ueber TLS (Port 465, `AT+QSSLOPEN` wie MQTT) ca. 1 Woche inkl. Test. **Entschieden (Anwender 2026-11-27): abschalten, Kunden schliessen das MQTT-Abo ab.** Achtung Bestand: Standardkonto `send@viaxmail.de` mit Passwort als Text in jeder Firmware (`T_dpass`, sictxt.h, auch in jeder verteilten sism.bin lesbar) -> serverseitig sofort einschraenken, Abschalttermin festlegen |

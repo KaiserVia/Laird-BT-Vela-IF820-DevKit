@@ -221,12 +221,16 @@ Literal-Pools gehen verloren, unbenutzte Funktionen gibt es kaum). Die Ersparnis
 | S5 | Werkstest-Menue `sictst` 4,8 KB + `debug_n_test` 0,9 KB in eine eigene Fertigungs-Firmware | ca. 5 KB | Entscheidung: braucht die Fertigung den Test in der Serien-Firmware? |
 | S6 | Sprachtexte (`sictxt_d-f-i` 8,6 KB fuer 3 Sprachen): **nur noch Englisch** im Geraet, Uebersetzung in viaApp/Cloud (Anwendervorschlag 2026-11-30, E15) | ca. 5-6 KB | Entscheidung E15 |
 
-Nicht anfassen: USB-Host + Dateisystem (ca. 33 KB, USB-Stick wird von Kunden genutzt), Diagnose-Codetabelle
-`dtc_table` 1,6 KB, CRC-Tabellen (Geschwindigkeit bei XMODEM/USB).
+| S7 | **USB-Stick** (Anwender 2026-11-30 im Plan, E16/P14): Dateisystem ca. 13,1 KB (`fs_fat` 10,6), USB-Host ca. 15,4 KB (`usbh_core` 7,6, `usbh_msc` 3,6, `usbh_ohci` 3,4 ...), Stick-Funktionen USB_tools.c ca. 1,2 KB, Menues/Texte grob 1-2 KB. USB-Geraet fuer das Kabel (ca. 11,2 KB) bleibt | **ca. 30 KB** Flash, ca. 2,7 KB RAM | im Plan entschieden |
+
+Nicht anfassen: USB-Geraet (Kabel), Diagnose-Codetabelle `dtc_table` 1,6 KB, CRC-Tabellen (Geschwindigkeit bei
+XMODEM/USB).
 
 **Wirkung:** S1-S3 sind sicher und bringen zusammen **ca. 13-14 KB**. Das vario-Ziel laege dann bei ca. 177 KB (AC5);
 mit GCC (+5-15 %) bei ca. 186-204 KB, also **16-34 KB Reserve** - machbar, aber nicht ueppig. Mit S4-S6 bis ca. 30 KB
 mehr Luft. Mit AC6 entstehen ca. 60 KB Reserve.
+**Mit S7 (Stick) und S6 (nur Englisch):** zusammen mit S1-S3 ca. **50 KB** weniger -> vario-Ziel grob ca. 140 KB (AC5),
+mit GCC ca. 147-161 KB, Reserve ca. **60-70 KB**. Die Codegroesse spricht dann nicht mehr gegen GCC.
 
 **Empfehlung (vorlaeufig, bis zur Messung):** Option 4 (GCC + CMSIS-Toolbox), wenn kein uVision-Debugger gebraucht wird
 **und die Messung genug Reserve zeigt**; sonst Option 2/3 (AC6): 0 € fuer alle (auch

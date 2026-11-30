@@ -174,7 +174,7 @@ Know-how-Schutz beim Verteilen und braeuchte einen gemeinsamen Geheimschluessel 
 
 1. **Linker:** App ab 0x9000, Laenge 0x37000; Vektortabelle dort (VTOR setzt der Bootloader, `SystemInit` nicht
    zuruecksetzen lassen); Kopf als eigene Sektion; non_init bleibt byte-gleich.
-2. **Alle fuenf Update-Wege schreiben nur noch in Slot A** und setzen "Update bereit", danach Reset. `iap_programming()`
+2. **Alle Update-Wege (fuenf, ohne Stick vier - Abschnitt 6a) schreiben nur noch in Slot A** und setzen "Update bereit", danach Reset. `iap_programming()`
    fuer das Gesamtabbild und `file_is_firmware()` entfallen; die App prueft die Signatur vorab ueber die
    Bootloader-API, damit der Bediener sofort "ungueltige Datei" sieht statt eines stillen Ruecksprungs.
 3. **Messdaten bleiben erhalten:** Slots liegen getrennt vor den Messdaten (Messdatenbereich verschiebt sich einmalig;
@@ -280,7 +280,12 @@ Neue Platinen: in der Fertigung Bootloader + App als ein Abbild per ISP/Debug-Ad
 3. Liegt `SC_ALL.PAR` oder `SC_<Seriennummer>.PAR` dort: Parameter uebernehmen.
 
 Der Anwender ging davon aus, dass der Stick nur zum Messdaten-Auslesen dient; Firmware- und Parameter-Import vom
-Stick sind bisher kaum bekannt. Ob sie bleiben sollen, ist offen (Abschnitt 9).
+Stick sind bisher kaum bekannt.
+
+**Entscheidung im Plan (Anwender 2026-11-30): der USB-Stick wird ganz abgeschafft** (`Arbeitsplan_Bootloader.md` E16,
+P14; mit dem Vertrieb noch abzustimmen). Damit entfallen der Update-Weg Stick, der FAT-Parser als Angriffsflaeche und
+ca. 30 KB Flash. Es bleiben **vier** Update-Wege: RS232, USB-Kabel, BT (je XMODEM) und LTE/MQTT. Bis zum Ausbau gilt der
+Rest dieses Abschnitts fuer die Geraete im Feld.
 
 **Physischer Schutz:** Die Geraete haengen an Masten in einem abgeschlossenen Gehaeuse. CRA und EN 18031 sind
 risikobasiert; erschwerter physischer Zugang darf in der Risikoanalyse beruecksichtigt werden. Fuer die
@@ -330,5 +335,6 @@ Software zusammen ca. **10-13 Wochen** (inkl. Bootloader-Updates, Abschnitt 3a, 
 6. Erst-PIN: Etikett, Seriennummer-basiert oder Einrichtung beim Kunden?
 7. Parameter: Textformat fuer Cloud (Schluessel=Wert oder JSON)? Wer pflegt die Server-Seite? Welche Parameter
    darf die Cloud aendern, welche nur der Benutzer vor Ort, welche nur das Werk?
-8. USB-Stick: nur Messdaten auslesen, oder weiter Firmware/Parameter vom Stick (dann signiert)? Bis dahin per
-   Parameter abschaltbar? Schluessel/Schloss: einer fuer alle Geraete? (Abschnitt 6a)
+8. ~~USB-Stick: nur Messdaten auslesen, oder weiter Firmware/Parameter vom Stick?~~ **Im Plan entschieden
+   2026-11-30: Stick entfaellt ganz** (Abschnitt 6a, Arbeitsplan E16). Offen bleibt: Schluessel/Schloss - einer fuer
+   alle Geraete? (fuer die Risikoanalyse der Wege RS232/USB-Kabel)
